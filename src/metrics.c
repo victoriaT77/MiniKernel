@@ -34,7 +34,7 @@ void registrar_finalizacion(pcb_t *pcb) {
     pthread_mutex_unlock(&metrics_mutex);
 }
 
-// --- HILO DE METRICAS ---
+//              HILO METRICAS
 void* metrics_thread_func(void *args) {
     (void)args; // Evitar advertencias del compilador por variable no usada
     printf("[HILO METRICAS] Monitoreo activo en segundo plano.\n");
@@ -51,7 +51,7 @@ void* metrics_thread_func(void *args) {
             double throughput_actual = (double)procesos_completados / tiempo_transcurrido;
             double respuesta_promedio = (procesos_completados > 0) ? (tiempo_espera_acumulado / procesos_completados) : 0;
 
-            // Imprimir reporte de estado en tiempo real de forma asincrona
+            // Imprimir reporte de estado en tiempo real 
             printf("\n>>>            REPORTE EN TIEMPO REAL - HILO METRICAS        <<<\n");
             printf("  Procesos completados : %d\n", procesos_completados);
             printf("  Tiempo transcurrido  : %.2f seg\n", tiempo_transcurrido);

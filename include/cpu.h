@@ -3,7 +3,7 @@
 
 #include "queue.h"
 
-// Estructura para pasarle datos útiles a cada hilo de la CPU
+// Estructura para pasarle datos  a cada hilo de la CPU
 typedef struct {
     int cpu_id;
     queue_t *ready_queue;

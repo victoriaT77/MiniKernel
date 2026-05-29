@@ -23,7 +23,7 @@ int main() {
     pcb_t *p3 = (pcb_t*)malloc(sizeof(pcb_t));
     p3->pid = 103; p3->burst_time = 80; p3->remaining_time = 80;
 
-    // Probar la insercion (Push)
+    // Probar Push
     printf("  Encolando procesos PID: 101, 102, 103...\n");
     queue_push(test_queue, p1);
     assert(is_empty(test_queue) == 0);
@@ -31,7 +31,7 @@ int main() {
     queue_push(test_queue, p3);
     printf("   Procesos insertados. La cola ya no esta vacia.\n");
 
-    //    Probar la extraccion (Pop) y verificar el orden FIFO (First In, First Out)
+    //    Probar Pop y verificar el orden FIFO 
     printf("    Extrayendo y verificando el orden de llegada...\n");
     
     pcb_t *out1 = queue_pop(test_queue);
@@ -46,11 +46,11 @@ int main() {
     printf("  -> Extraido PID: %d (Esperado: 103)\n", out3->pid);
     assert(out3->pid == 103);
 
-    // 5. Verificar que la cola haya quedado limpia y vacia al final
+    // Verificar que la cola haya quedado limpia y vacia al final
     assert(is_empty(test_queue) == 1);
-    printf("n     Todos los procesos mantuvieron su integridad de datos.\n");
+    printf("     Todos los procesos mantuvieron su integridad de datos.\n");
 
-    // Liberar la memoriade prueba
+
     free(out1);
     free(out2);
     free(out3);
