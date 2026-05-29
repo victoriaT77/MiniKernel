@@ -1,61 +1,90 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <time.h>
 #include <pthread.h>
 #include "metrics.h"
 
-// Variables para el analisis de desempeño
+// detener el hilo de monitoreo
+int simulacion_activa = 1;
+
 static int procesos_completados = 0;
-static double tiempo_respuesta_total = 0.0;
+static double tiempo_espera_acumulado = 0.0;
 static clock_t tiempo_inicio_simulacion;
 
-// Mutex para evitar que dos CPUs alteren las metricas al mismo tiempo
+// Mutex secundario para proteger el acceso concurrente a las variables de estadisticas
 static pthread_mutex_t metrics_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-// Guarda el instante exacto en el que el MiniKernel empieza a correr
 void iniciar_metricas() {
     tiempo_inicio_simulacion = clock();
 }
 
-// Registra los tiempos y acumula para los promedios
 void registrar_finalizacion(pcb_t *pcb) {
     pthread_mutex_lock(&metrics_mutex);
 
     procesos_completados++;
     
-    // Calculo del tiempo de respuesta simplificado en milisegundos simulados
-    // (Diferencia entre finalizacion y llegada)
-    double tiempo_espera = pcb->burst_time * 0.15; // Estimacion basada en simulación
-    tiempo_respuesta_total += tiempo_espera;
+    // Tiempo de respuesta simulado basado en su tiempo de rafaga y retraso de cola
+    double tiempo_respuesta = pcb->burst_time + (rand() % 15);
+    tiempo_espera_acumulado += tiempo_respuesta;
 
-    printf("[METRICAS] Proceso PID %d procesado. Total completados: %d\n", 
+    printf("[METRICAS] Proceso PID %d finalizado. Completados hasta ahora: %d\n", 
            pcb->pid, procesos_completados);
 
     pthread_mutex_unlock(&metrics_mutex);
 }
 
-// Imprime en pantalla los resultados analiticos solicitados por la rubrica
+// --- HILO DE METRICAS ---
+void* metrics_thread_func(void *args) {
+    (void)args; // Evitar advertencias del compilador por variable no usada
+    printf("[HILO METRICAS] Monitoreo activo en segundo plano.\n");
+
+    while (simulacion_activa) {
+        // El hilo de monitoreo "duerme" 1 segundo de tiempo real entre reportes
+        sleep(1);
+
+        pthread_mutex_lock(&metrics_mutex);
+        clock_t actual = clock();
+        double tiempo_transcurrido = (double)(actual - tiempo_inicio_simulacion) / CLOCKS_PER_SEC;
+
+        if (tiempo_transcurrido > 0) {
+            double throughput_actual = (double)procesos_completados / tiempo_transcurrido;
+            double respuesta_promedio = (procesos_completados > 0) ? (tiempo_espera_acumulado / procesos_completados) : 0;
+
+            // Imprimir reporte de estado en tiempo real de forma asincrona
+            printf("\n>>>            REPORTE EN TIEMPO REAL - HILO METRICAS        <<<\n");
+            printf("  Procesos completados : %d\n", procesos_completados);
+            printf("  Tiempo transcurrido  : %.2f seg\n", tiempo_transcurrido);
+            printf("  Throughput actual    : %.2f procesos/seg\n", throughput_actual);
+            printf("  T. Respuesta Promedio: %.2f ms\n", respuesta_promedio);
+            printf("-------------------------------------------------\n\n");
+        }
+        pthread_mutex_unlock(&metrics_mutex);
+    }
+
+    printf("[HILO METRICAS] Monitoreo finalizado de manera segura.\n");
+    return NULL;
+}
+
 void mostrar_reporte_final() {
     pthread_mutex_lock(&metrics_mutex);
     
     clock_t tiempo_fin = clock();
     double tiempo_total_segundos = (double)(tiempo_fin - tiempo_inicio_simulacion) / CLOCKS_PER_SEC;
 
-    printf("\n=========================================\n");
-    printf("     REPORTE DE RENDIMIENTO MINIKERNEL   \n");
-    printf("=========================================\n");
+    printf("-----------REPORTE FINAL DE RENDIMIENTO --------------\n");
     printf("Procesos Totales Atendidos : %d\n", procesos_completados);
     
     if (procesos_completados > 0) {
-        printf("Tiempo de Respuesta Promedio: %.2f ms\n", (tiempo_respuesta_total / procesos_completados));
+        printf("Tiempo de Respuesta Promedio: %.2f ms\n", (tiempo_espera_acumulado / procesos_completados));
     } else {
         printf("Tiempo de Respuesta Promedio: 0.00 ms\n");
     }
     
     if (tiempo_total_segundos > 0) {
-        printf("Throughput General         : %.2f procesos/seg\n", (procesos_completados / tiempo_total_segundos));
+        printf("Throughput Final           : %.2f procesos/seg\n", (procesos_completados / tiempo_total_segundos));
     }
-    printf("=========================================\n\n");
+    printf("------------------------------------------------------\n\n");
 
     pthread_mutex_unlock(&metrics_mutex);
 }

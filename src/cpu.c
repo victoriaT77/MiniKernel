@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include "cpu.h"
-#include "metrics.h" // Se usará más adelante para registrar tiempos
+#include "metrics.h" // para registrar tiempos
 
 void* cpu_cycle(void *args) {
     cpu_args_t *cpu_info = (cpu_args_t*)args;
